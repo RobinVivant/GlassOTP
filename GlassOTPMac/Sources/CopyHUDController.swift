@@ -37,8 +37,13 @@ final class CopyHUDController {
 
         let hostingView = NSHostingView(rootView: hudView)
         let fittingSize = hostingView.fittingSize
-        let width = max(250, fittingSize.width)
-        let height = max(54, fittingSize.height)
+        let width = max(250, fittingSize.width.rounded(.up))
+        let height = max(54, fittingSize.height.rounded(.up))
+        // The panel is sized here. Left at its default, the hosting view also
+        // pushes its SwiftUI min/max size onto the panel, and the two can
+        // fight until AppKit aborts the app ("more Update Constraints in
+        // Window passes than there are views in the window").
+        hostingView.sizingOptions = []
 
         let hudPanel = ensurePanel()
         hostingView.frame = NSRect(origin: .zero, size: NSSize(width: width, height: height))

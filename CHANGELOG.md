@@ -15,6 +15,9 @@ All notable changes to GlassOTP are documented in this file.
 - Right-click on the menu bar icon opens a menu (Open GlassOTP, Allow Agent Access, Show Agent Access Log, Quit) instead of the panel.
 - Bumped bundle versions (`1.3.0`, build `4`).
 
+### Fixed
+- Fixed a macOS crash ("more Update Constraints in Window passes than there are views in the window") when the copy or "Agent fetched" HUD appeared: the HUD and the menu bar panel size their windows themselves, so their SwiftUI hosting views no longer push size limits onto them.
+
 ## [1.2.0] - 2026-11-25
 
 ### Added

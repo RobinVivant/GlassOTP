@@ -112,6 +112,9 @@ final class QuickAccessPanelController: NSObject, NSWindowDelegate {
             }
         )
         let hostingView = NSHostingView(rootView: rootView)
+        // Fixed-size panel: keep the hosting view from resizing it to its
+        // SwiftUI content (see CopyHUDController.present).
+        hostingView.sizingOptions = []
         hostingView.frame = NSRect(origin: .zero, size: panelSize)
         created.contentView = hostingView
         self.panel = created
