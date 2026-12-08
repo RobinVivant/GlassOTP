@@ -12,6 +12,14 @@ let package = Package(
             name: "GlassOTPCore",
             targets: ["GlassOTPCore"]
         ),
+        .library(
+            name: "GlassOTPAgentKit",
+            targets: ["GlassOTPAgentKit"]
+        ),
+        .executable(
+            name: "glassotp-mcp",
+            targets: ["glassotp-mcp"]
+        ),
     ],
     targets: [
         .target(
@@ -20,12 +28,25 @@ let package = Package(
                 .process("Resources"),
             ]
         ),
+        // Local agent access (macOS): Unix-socket service, rate limiting,
+        // audit log and the stdio MCP bridge. No secrets, no Keychain access.
+        .target(
+            name: "GlassOTPAgentKit"
+        ),
+        .executableTarget(
+            name: "glassotp-mcp",
+            dependencies: ["GlassOTPAgentKit"]
+        ),
         .testTarget(
             name: "GlassOTPCoreTests",
             dependencies: ["GlassOTPCore"],
             resources: [
                 .copy("Fixtures"),
             ]
+        ),
+        .testTarget(
+            name: "GlassOTPAgentKitTests",
+            dependencies: ["GlassOTPAgentKit"]
         ),
     ]
 )

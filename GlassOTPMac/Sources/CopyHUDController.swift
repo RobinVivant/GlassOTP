@@ -13,16 +13,28 @@ final class CopyHUDController {
     private init() {}
 
     func show(account: OTPAccount, formattedCode: String, remainingSeconds: Int?, didAutoType: Bool) {
-        dismissTask?.cancel()
-        let token = UUID()
-        presentationToken = token
-
-        let hudView = CopyHUDCardView(
+        present(CopyHUDCardView(
             account: account,
             formattedCode: formattedCode,
             remainingSeconds: remainingSeconds,
             didAutoType: didAutoType
-        )
+        ), duration: 1.8)
+    }
+
+    /// Notice that an agent fetched a code. It never shows the code.
+    func showAgentServe(account: OTPAccount, caller: String, waitedSeconds: Double) {
+        present(AgentServeHUDCardView(
+            account: account,
+            caller: caller,
+            waitedSeconds: Int(waitedSeconds.rounded())
+        ), duration: 2.6)
+    }
+
+    private func present<Content: View>(_ hudView: Content, duration: TimeInterval) {
+        dismissTask?.cancel()
+        let token = UUID()
+        presentationToken = token
+
         let hostingView = NSHostingView(rootView: hudView)
         let fittingSize = hostingView.fittingSize
         let width = max(250, fittingSize.width)
@@ -51,7 +63,7 @@ final class CopyHUDController {
         }
 
         dismissTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(1.8))
+            try? await Task.sleep(for: .seconds(duration))
             guard !Task.isCancelled,
                   let self,
                   self.presentationToken == token,
@@ -130,6 +142,43 @@ private struct CopyHUDCardView: View {
                     .padding(.horizontal, 7)
                     .padding(.vertical, 3)
                     .background(.quaternary.opacity(0.75), in: Capsule())
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(.ultraThinMaterial, in: Capsule())
+        .overlay(
+            Capsule()
+                .strokeBorder(.white.opacity(0.22), lineWidth: 1)
+        )
+    }
+}
+
+private struct AgentServeHUDCardView: View {
+    let account: OTPAccount
+    let caller: String
+    let waitedSeconds: Int
+
+    var body: some View {
+        HStack(spacing: 10) {
+            MacBrandBadgeView(account: account, size: 30)
+                .equatable()
+
+            VStack(alignment: .leading, spacing: 1) {
+                HStack(spacing: 5) {
+                    Image(systemName: "terminal.fill")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(.blue)
+                    Text("Agent fetched \(account.displayTitle)")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                }
+
+                Text(waitedSeconds > 0 ? "via \(caller) • waited \(waitedSeconds)s" : "via \(caller)")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
         }
         .padding(.horizontal, 14)

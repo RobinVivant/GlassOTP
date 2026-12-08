@@ -8,6 +8,7 @@ GlassOTP is built for on-device secret storage with zero third-party runtime dep
 - **On-Device Imports & Backups:** All TOTP/HOTP generation, QR decoding, and backup encryption/decryption (Aegis, 2FAS, OTP Auth, Authenticator Pro legacy, and `.glassotp` `GLOTP2` using 64 MiB `scrypt` + AES-256-GCM with an 8-character passphrase minimum and backward-compatible `GLOTP1` `RNCryptor v3` decode) run locally on your device. OTP secrets never leave the device except via Apple iCloud Keychain when sync is enabled by the user.
 - **Lock Screen & App Lock:** Biometric/passcode app lock fails closed, checks device authentication availability to enable and requires device-owner authentication to disable, shields modal sheets with a dedicated overlay window, and gates Home and Lock Screen widgets by keeping masked codes locked and opening GlassOTP for authentication instead of running background reveal/copy intents; when App Lock is off, interactive Lock Screen widget copy and reveal actions enforce device authentication (`IntentAuthenticationPolicy.requiresAuthentication`) and `.privacySensitive()` redaction.
 - **Network Requests (Optional):** The only outbound network requests GlassOTP makes are explicit user-triggered favicon lookups (`BrandLogoFetcher`) via Google Favicons (`www.google.com/s2/favicons`) for explicit custom domains or public issuer hostnames (no email-domain or heuristic domain guessing), with HTTPS port-443 redirect validation limited to Google hosts, a 3-redirect cap, and a streaming 512 KiB size limit.
+- **Agent Access (macOS, off by default):** When enabled, the menu bar app serves TOTP codes of individually opted-in accounts to local agents through the bundled `glassotp-mcp` over a Unix domain socket only (`~/Library/Application Support/GlassOTP/Agent/agent.sock`, directory `0700`, socket `0600`, no network listener). Peers whose effective uid differs from the app's are refused before their request is read. At most one code per account per 30-second window is served and a window is never served twice (a window whose code was copied in the app counts as used). Codes go to new `0600` files under the per-user temporary directory by default and are deleted 60 seconds after expiry. Every request is logged without codes or secrets to `~/Library/Logs/GlassOTP/agent-access.log`. The opt-in and kill switch are stored in a `ThisDeviceOnly` Data Protection Keychain item in the app's access group, so another process of the same user cannot enable access. Any process running as the same user can request codes of opted-in accounts while access is on; enable only accounts you accept that for.
 - **Clipboard Hygiene:** Universal Clipboard handoff expires after 2 minutes when enabled, local widget/app copies expire after 60 seconds, and macOS copies tag `ConcealedType` / `TransientType` and auto-clear after 60 seconds.
 
 ## Supported Versions
@@ -16,8 +17,8 @@ Security fixes are applied on the latest release branch (`main`):
 
 | Version | Supported |
 |---|---|
-| `1.2.x` | Yes |
-| `< 1.2.0` | No (upgrade to latest) |
+| `1.3.x` | Yes |
+| `< 1.3.0` | No (upgrade to latest) |
 
 ## Reporting a Vulnerability
 

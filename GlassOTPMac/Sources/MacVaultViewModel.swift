@@ -121,6 +121,7 @@ final class MacVaultViewModel {
 
     let clock = MacOTPClock()
     let hotKeyManager = GlobalHotKeyManager()
+    let agentAccess = MacAgentAccessController()
 
     @ObservationIgnored private let store: KeychainVaultStore
     @ObservationIgnored private let defaults: UserDefaults
@@ -156,6 +157,7 @@ final class MacVaultViewModel {
         updateMenuBarClockActive()
         registerHotKeys()
         startSyncLoop()
+        agentAccess.vault = self
     }
 
     private func updateMenuBarClockActive() {
@@ -513,6 +515,11 @@ final class MacVaultViewModel {
         let generationDate = Date()
         let snapshot = OTPGenerator.snapshot(for: effectiveAccount, at: generationDate, includeNextCode: false)
         MacClipboardWriter.copyOTP(snapshot.code)
+        if effectiveAccount.type == .totp {
+            let period = UInt64(effectiveAccount.period > 0 ? effectiveAccount.period : 30)
+            let counter = UInt64(max(0, floor(generationDate.timeIntervalSince1970))) / period
+            agentAccess.noteCodeUsedByPerson(accountID: effectiveAccount.id, counter: counter)
+        }
         NSHapticFeedbackManager.defaultPerformer.perform(.generic, performanceTime: .now)
 
         let currentFrontPID = NSWorkspace.shared.frontmostApplication?.processIdentifier

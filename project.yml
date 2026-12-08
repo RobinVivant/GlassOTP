@@ -80,6 +80,32 @@ targets:
         COMBINE_HIDPI_IMAGES: YES
     dependencies:
       - package: GlassOTPCore
+      - package: GlassOTPCore
+        product: GlassOTPAgentKit
+      - target: GlassOTPAgentCLI
+        embed: true
+        codeSign: true
+        copy:
+          destination: executables
+
+  # glassotp-mcp: the stdio MCP server / CLI agents launch. It ships inside the
+  # app (Contents/MacOS/glassotp-mcp) and only talks to the app's private
+  # Unix socket. It never reads the Keychain.
+  GlassOTPAgentCLI:
+    type: tool
+    platform: macOS
+    deploymentTarget: "26.0"
+    sources:
+      - path: Packages/GlassOTPCore/Sources/glassotp-mcp
+    settings:
+      base:
+        PRODUCT_NAME: glassotp-mcp
+        PRODUCT_BUNDLE_IDENTIFIER: com.robinvivant.glassotp.mcp
+        ENABLE_HARDENED_RUNTIME: YES
+        SKIP_INSTALL: YES
+    dependencies:
+      - package: GlassOTPCore
+        product: GlassOTPAgentKit
 
 schemes:
   GlassOTP:

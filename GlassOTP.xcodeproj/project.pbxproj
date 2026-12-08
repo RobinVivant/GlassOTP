@@ -10,6 +10,7 @@
 		00351B365E1744A66F71B2F3 /* DesignSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BCA40793082F5FF0338C65B /* DesignSystem.swift */; };
 		00A9069E6EE14A34C64BB595 /* MacAppIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C6981C1522C15D5DA9E0CC5 /* MacAppIntents.swift */; };
 		02A054D4DE3F50DD6C31776D /* BrandLogoFetcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2C7120C917145D21689E820 /* BrandLogoFetcher.swift */; };
+		1DD0F8ADFDD545F1D76FDCEC /* GlassOTPAgentKit in Frameworks */ = {isa = PBXBuildFile; productRef = 7007FA1156327A885825EA2A /* GlassOTPAgentKit */; };
 		28B42BF711499C5575132465 /* OTPCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C40D0314FC4881D1AC573F6E /* OTPCardView.swift */; };
 		32BB3F459AF7D1F6F9148BE7 /* OTPWidgetActionIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E857F4FA6F0949A8A0D404C /* OTPWidgetActionIntents.swift */; };
 		4EF961A6DFCE991A82080072 /* OTPClock.swift in Sources */ = {isa = PBXBuildFile; fileRef = E87EC3A01DF1B5DA769A83B1 /* OTPClock.swift */; };
@@ -22,6 +23,7 @@
 		7A697C49CCB262112829AA1F /* GlobalHotKeyManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 876EB3C9B58EDEA0A122AF1A /* GlobalHotKeyManager.swift */; };
 		7AC48D86115DA5EB572B1344 /* GlassOTPWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2E48BB15F978C2031033C90 /* GlassOTPWidget.swift */; };
 		7DB141796309FBDD1BF4F7BE /* GlassOTPCore in Frameworks */ = {isa = PBXBuildFile; productRef = 44F9253C87A4A938F90C3A29 /* GlassOTPCore */; };
+		810EEBB1293CBE18DFB6025C /* GlassOTPAgentKit in Frameworks */ = {isa = PBXBuildFile; productRef = E244750E46638AE566D43652 /* GlassOTPAgentKit */; };
 		8388B499BD83D98EDBEEB685 /* GlassOTPWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C2E009883A7973278D529460 /* GlassOTPWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		84A2567558AB6B89521DC5B2 /* BrandPickerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A892272790C2A4BF3CE776AF /* BrandPickerSheet.swift */; };
 		85E6EC2E914A07E1F33A46EF /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 64F57F1FE83BCA82AB97DE76 /* Assets.xcassets */; };
@@ -32,12 +34,16 @@
 		A4F517900253B49E5E575A04 /* BiometricLockManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A2FBF4498DD3D22125408AC /* BiometricLockManager.swift */; };
 		A546BC2E54BED5D2828845B8 /* OTPAuthImportSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 283B9C8C4CDC67212DD2BF7B /* OTPAuthImportSheet.swift */; };
 		A59511778699BD165C08A736 /* AutoCategorizeSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F425EC8855D595BBC6353076 /* AutoCategorizeSheet.swift */; };
+		BA9FD296BD6EAE818E762305 /* AgentAccessSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 692AB346FC1FEE2C898EF215 /* AgentAccessSettingsView.swift */; };
 		BD4729DDAFC4CF9971CAF2A4 /* AccountQRDetailSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 149761E09AFDC6C4F600434F /* AccountQRDetailSheet.swift */; };
+		BD7B48381BE966E4CD4BC07A /* GlassOTPAgentCLI in Embed Dependencies */ = {isa = PBXBuildFile; fileRef = 0A9EF6C399E87023C17DCC30 /* GlassOTPAgentCLI */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		C36859774BF3B6F3AD4A8213 /* HotKeyModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13934DF4E8D58C76A3E55A76 /* HotKeyModels.swift */; };
 		C9C7BEDF8BCDB967CEA0E34F /* QuickAccessPanelController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD1C5D07506479E1E13949CC /* QuickAccessPanelController.swift */; };
 		CA45DC0EBC06D1BF93982093 /* CopyHUDController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7D19E2801402641DC012D0A /* CopyHUDController.swift */; };
+		CAEBD995102CC20AD3175A6D /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D6FD7A838983FB97315B214 /* main.swift */; };
 		D57C58B7510578F83BC32DAA /* GlassOTPCore in Frameworks */ = {isa = PBXBuildFile; productRef = 99C84E25367CBCEFA7643906 /* GlassOTPCore */; };
 		E01279E81EE0B05DADCBA3D2 /* RootTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17889AC70F5DF240C4A9326F /* RootTabView.swift */; };
+		E1DBDDEA2A03F335C2B20B43 /* AgentAccessController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54503132DA4ADB801D6CBF31 /* AgentAccessController.swift */; };
 		E6A616FC81E37B1F6752EC0A /* OTPWidgetActionIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E857F4FA6F0949A8A0D404C /* OTPWidgetActionIntents.swift */; };
 		E9E0C8448E8B78BD3CA45FA2 /* AccountEditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DDC569CABAA0C72912CE28E /* AccountEditorSheet.swift */; };
 		F3D8CE57EBB614D72234A638 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F72F99A0C7E23E0AAEA77B8 /* SettingsView.swift */; };
@@ -48,6 +54,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		2DEFAACCD5DFDE88B0EE8C5F /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 6A181EB4D1257AA0F9FB2945 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 9B353EB91ABAB4BA6EC9F5EB;
+			remoteInfo = GlassOTPAgentCLI;
+		};
 		F661B2026A1F4362377900A8 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 6A181EB4D1257AA0F9FB2945 /* Project object */;
@@ -69,9 +82,21 @@
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		FBA8DC45FD1CC629717D009A /* Embed Dependencies */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 6;
+			files = (
+				BD7B48381BE966E4CD4BC07A /* GlassOTPAgentCLI in Embed Dependencies */,
+			);
+			name = "Embed Dependencies";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		0A9EF6C399E87023C17DCC30 /* GlassOTPAgentCLI */ = {isa = PBXFileReference; includeInIndex = 0; path = GlassOTPAgentCLI; sourceTree = BUILT_PRODUCTS_DIR; };
 		0B2FDE297460DF25C78D9014 /* QRScannerSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QRScannerSheet.swift; sourceTree = "<group>"; };
 		13934DF4E8D58C76A3E55A76 /* HotKeyModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HotKeyModels.swift; sourceTree = "<group>"; };
 		149761E09AFDC6C4F600434F /* AccountQRDetailSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountQRDetailSheet.swift; sourceTree = "<group>"; };
@@ -83,10 +108,13 @@
 		283B9C8C4CDC67212DD2BF7B /* OTPAuthImportSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OTPAuthImportSheet.swift; sourceTree = "<group>"; };
 		3C4610A0257C0DC875DCE517 /* GlassOTPApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassOTPApp.swift; sourceTree = "<group>"; };
 		3F72F99A0C7E23E0AAEA77B8 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		54503132DA4ADB801D6CBF31 /* AgentAccessController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentAccessController.swift; sourceTree = "<group>"; };
 		579D811F9A923199785B8048 /* VaultViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultViewModel.swift; sourceTree = "<group>"; };
 		5BCA40793082F5FF0338C65B /* DesignSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignSystem.swift; sourceTree = "<group>"; };
 		5CF65E83347CE7090B421C2D /* BiometricLockOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BiometricLockOverlay.swift; sourceTree = "<group>"; };
 		64F57F1FE83BCA82AB97DE76 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		692AB346FC1FEE2C898EF215 /* AgentAccessSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentAccessSettingsView.swift; sourceTree = "<group>"; };
+		6D6FD7A838983FB97315B214 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
 		7308BE5A7E0C29EC146D8E79 /* GlassOTPCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = GlassOTPCore; path = Packages/GlassOTPCore; sourceTree = SOURCE_ROOT; };
 		78D7ABA8EF18E935219F5672 /* GlassOTPMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GlassOTPMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		7A2FBF4498DD3D22125408AC /* BiometricLockManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BiometricLockManager.swift; sourceTree = "<group>"; };
@@ -115,6 +143,14 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		28A8392754A25F9CAF13B2E7 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1DD0F8ADFDD545F1D76FDCEC /* GlassOTPAgentKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		59233DF30C0C0C0D5294B1F6 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -128,6 +164,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				D57C58B7510578F83BC32DAA /* GlassOTPCore in Frameworks */,
+				810EEBB1293CBE18DFB6025C /* GlassOTPAgentKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -174,6 +211,7 @@
 			isa = PBXGroup;
 			children = (
 				04EEB4EFA7B7210003376DB0 /* Config */,
+				8B1FE84E175812B059B93110 /* glassotp-mcp */,
 				9DB1D8E1DDFBA71EBCC01CD6 /* GlassOTPWidget */,
 				625D21E1B8BCEEFBC8227A97 /* Packages */,
 				64DBE780B816A1D2D37A4E17 /* Resources */,
@@ -189,6 +227,7 @@
 			isa = PBXGroup;
 			children = (
 				E6A2C7A2A67CD84D3A28B2DF /* GlassOTP.app */,
+				0A9EF6C399E87023C17DCC30 /* GlassOTPAgentCLI */,
 				78D7ABA8EF18E935219F5672 /* GlassOTPMac.app */,
 				C2E009883A7973278D529460 /* GlassOTPWidgetExtension.appex */,
 			);
@@ -231,6 +270,15 @@
 			path = ViewModels;
 			sourceTree = "<group>";
 		};
+		8B1FE84E175812B059B93110 /* glassotp-mcp */ = {
+			isa = PBXGroup;
+			children = (
+				6D6FD7A838983FB97315B214 /* main.swift */,
+			);
+			name = "glassotp-mcp";
+			path = "Packages/GlassOTPCore/Sources/glassotp-mcp";
+			sourceTree = "<group>";
+		};
 		9DB1D8E1DDFBA71EBCC01CD6 /* GlassOTPWidget */ = {
 			isa = PBXGroup;
 			children = (
@@ -245,6 +293,8 @@
 		A835D2923573772FC536E7DA /* Sources */ = {
 			isa = PBXGroup;
 			children = (
+				54503132DA4ADB801D6CBF31 /* AgentAccessController.swift */,
+				692AB346FC1FEE2C898EF215 /* AgentAccessSettingsView.swift */,
 				B7D19E2801402641DC012D0A /* CopyHUDController.swift */,
 				14B64E4071D73F51FD4EF639 /* GlassOTPMacApp.swift */,
 				876EB3C9B58EDEA0A122AF1A /* GlobalHotKeyManager.swift */,
@@ -290,14 +340,17 @@
 				26E5124C56FFD735BF5F4C9C /* Sources */,
 				A102BDF7C2EAA4DDF8090EAD /* Resources */,
 				63725EB1F3736F424D7E4944 /* Frameworks */,
+				FBA8DC45FD1CC629717D009A /* Embed Dependencies */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				7AA8083A655BC6D965A9B30A /* PBXTargetDependency */,
 			);
 			name = GlassOTPMac;
 			packageProductDependencies = (
 				99C84E25367CBCEFA7643906 /* GlassOTPCore */,
+				E244750E46638AE566D43652 /* GlassOTPAgentKit */,
 			);
 			productName = GlassOTPMac;
 			productReference = 78D7ABA8EF18E935219F5672 /* GlassOTPMac.app */;
@@ -344,6 +397,25 @@
 			productReference = C2E009883A7973278D529460 /* GlassOTPWidgetExtension.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		9B353EB91ABAB4BA6EC9F5EB /* GlassOTPAgentCLI */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 2246AACE026B29267C6E70D0 /* Build configuration list for PBXNativeTarget "GlassOTPAgentCLI" */;
+			buildPhases = (
+				258071E30FEB6E77E9DD7350 /* Sources */,
+				28A8392754A25F9CAF13B2E7 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = GlassOTPAgentCLI;
+			packageProductDependencies = (
+				7007FA1156327A885825EA2A /* GlassOTPAgentKit */,
+			);
+			productName = GlassOTPAgentCLI;
+			productReference = 0A9EF6C399E87023C17DCC30 /* GlassOTPAgentCLI */;
+			productType = "com.apple.product-type.tool";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -362,6 +434,10 @@
 						ProvisioningStyle = Automatic;
 					};
 					829CBCC7D93CA06849012DB0 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+					9B353EB91ABAB4BA6EC9F5EB = {
 						DevelopmentTeam = "";
 						ProvisioningStyle = Automatic;
 					};
@@ -387,6 +463,7 @@
 				64FDCCE2DF0E2E4C1DA42444 /* GlassOTP */,
 				829CBCC7D93CA06849012DB0 /* GlassOTPWidgetExtension */,
 				51521DF99340783F3FBEBC47 /* GlassOTPMac */,
+				9B353EB91ABAB4BA6EC9F5EB /* GlassOTPAgentCLI */,
 			);
 		};
 /* End PBXProject section */
@@ -411,10 +488,20 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		258071E30FEB6E77E9DD7350 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CAEBD995102CC20AD3175A6D /* main.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		26E5124C56FFD735BF5F4C9C /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E1DBDDEA2A03F335C2B20B43 /* AgentAccessController.swift in Sources */,
+				BA9FD296BD6EAE818E762305 /* AgentAccessSettingsView.swift in Sources */,
 				CA45DC0EBC06D1BF93982093 /* CopyHUDController.swift in Sources */,
 				6ECEEBFF6F15FE9ACB8844BF /* GlassOTPMacApp.swift in Sources */,
 				7A697C49CCB262112829AA1F /* GlobalHotKeyManager.swift in Sources */,
@@ -467,6 +554,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		7AA8083A655BC6D965A9B30A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 9B353EB91ABAB4BA6EC9F5EB /* GlassOTPAgentCLI */;
+			targetProxy = 2DEFAACCD5DFDE88B0EE8C5F /* PBXContainerItemProxy */;
+		};
 		94C9C970123A511DD8C32A89 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 829CBCC7D93CA06849012DB0 /* GlassOTPWidgetExtension */;
@@ -556,6 +648,23 @@
 			};
 			name = Release;
 		};
+		0FA3DABA6C7186D8330DA053 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.robinvivant.glassotp.mcp;
+				PRODUCT_NAME = "glassotp-mcp";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
 		1431CEFBDA913555D284B6ED /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -573,6 +682,23 @@
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
+		};
+		908ECF93543864DCC4870CE8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.robinvivant.glassotp.mcp;
+				PRODUCT_NAME = "glassotp-mcp";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
 		};
 		9CC378E06B0D875DCCA853F6 /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -723,6 +849,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		2246AACE026B29267C6E70D0 /* Build configuration list for PBXNativeTarget "GlassOTPAgentCLI" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				908ECF93543864DCC4870CE8 /* Debug */,
+				0FA3DABA6C7186D8330DA053 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 		629C07E1872E3D5E7494F83A /* Build configuration list for PBXNativeTarget "GlassOTPMac" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -777,9 +912,17 @@
 			isa = XCSwiftPackageProductDependency;
 			productName = GlassOTPCore;
 		};
+		7007FA1156327A885825EA2A /* GlassOTPAgentKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = GlassOTPAgentKit;
+		};
 		99C84E25367CBCEFA7643906 /* GlassOTPCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = GlassOTPCore;
+		};
+		E244750E46638AE566D43652 /* GlassOTPAgentKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = GlassOTPAgentKit;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
