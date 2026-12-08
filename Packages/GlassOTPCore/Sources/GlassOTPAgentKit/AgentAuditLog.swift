@@ -59,26 +59,29 @@ public final class AgentAuditLog: @unchecked Sendable {
         self.maxBytes = maxBytes
     }
 
-    public func append(_ entry: AgentAuditEntry) {
-        guard let line = try? AgentSocketIO.encodeLine(entry) else { return }
+    /// Appends one entry. Returns false when it could not be written; the
+    /// request processor then refuses to serve a code.
+    @discardableResult
+    public func append(_ entry: AgentAuditEntry) -> Bool {
+        guard let line = try? AgentSocketIO.encodeLine(entry) else { return false }
         lock.lock()
         defer { lock.unlock() }
 
         let directory = (path as NSString).deletingLastPathComponent
-        guard (try? AgentPaths.ensurePrivateDirectory(directory)) != nil else { return }
+        guard (try? AgentPaths.ensurePrivateDirectory(directory)) != nil else { return false }
 
         var info = stat()
         if lstat(path, &info) == 0 {
-            guard (info.st_mode & S_IFMT) == S_IFREG, info.st_uid == geteuid() else { return }
+            guard (info.st_mode & S_IFMT) == S_IFREG, info.st_uid == geteuid() else { return false }
             if Int(info.st_size) + line.count > maxBytes {
                 rename(path, path + ".1")
             }
         }
 
         let fd = open(path, O_WRONLY | O_APPEND | O_CREAT | O_NOFOLLOW | O_CLOEXEC, 0o600)
-        guard fd >= 0 else { return }
+        guard fd >= 0 else { return false }
         defer { close(fd) }
         _ = fchmod(fd, 0o600)
-        try? AgentSocketIO.writeAll(fd: fd, data: line)
+        return (try? AgentSocketIO.writeAll(fd: fd, data: line)) != nil
     }
 }

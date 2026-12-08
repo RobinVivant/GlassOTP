@@ -516,9 +516,7 @@ final class MacVaultViewModel {
         let snapshot = OTPGenerator.snapshot(for: effectiveAccount, at: generationDate, includeNextCode: false)
         MacClipboardWriter.copyOTP(snapshot.code)
         if effectiveAccount.type == .totp {
-            let period = UInt64(effectiveAccount.period > 0 ? effectiveAccount.period : 30)
-            let counter = UInt64(max(0, floor(generationDate.timeIntervalSince1970))) / period
-            agentAccess.noteCodeUsedByPerson(accountID: effectiveAccount.id, counter: counter)
+            agentAccess.noteCodeUsedByPerson(accountID: effectiveAccount.id, period: effectiveAccount.period, at: generationDate)
         }
         NSHapticFeedbackManager.defaultPerformer.perform(.generic, performanceTime: .now)
 

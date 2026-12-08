@@ -40,23 +40,35 @@ enum AgentSocketIO {
         _ = setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &one, socklen_t(MemoryLayout<Int32>.size))
     }
 
+    private static func timeval(_ seconds: TimeInterval) -> Darwin.timeval {
+        let clamped = max(0.001, seconds)
+        let whole = floor(clamped)
+        return Darwin.timeval(tv_sec: Int(whole), tv_usec: Int32((clamped - whole) * 1_000_000))
+    }
+
     static func setTimeouts(_ fd: Int32, receive: TimeInterval, send: TimeInterval) {
-        func timeval(_ seconds: TimeInterval) -> Darwin.timeval {
-            let clamped = max(0.001, seconds)
-            let whole = floor(clamped)
-            return Darwin.timeval(tv_sec: Int(whole), tv_usec: Int32((clamped - whole) * 1_000_000))
-        }
-        var receiveValue = timeval(receive)
+        setReceiveTimeout(fd, receive)
         var sendValue = timeval(send)
-        _ = setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &receiveValue, socklen_t(MemoryLayout<Darwin.timeval>.size))
         _ = setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &sendValue, socklen_t(MemoryLayout<Darwin.timeval>.size))
     }
 
+    static func setReceiveTimeout(_ fd: Int32, _ seconds: TimeInterval) {
+        var value = timeval(seconds)
+        _ = setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &value, socklen_t(MemoryLayout<Darwin.timeval>.size))
+    }
+
     /// Reads bytes up to the first newline. The newline is not returned.
-    static func readLine(fd: Int32, maxBytes: Int) throws -> Data {
+    /// With a `deadline`, the whole line must arrive before it, so a peer
+    /// that trickles bytes cannot hold the connection open.
+    static func readLine(fd: Int32, maxBytes: Int, deadline: Date? = nil) throws -> Data {
         var collected = Data()
         var chunk = [UInt8](repeating: 0, count: 1024)
         while true {
+            if let deadline {
+                let remaining = deadline.timeIntervalSinceNow
+                guard remaining > 0 else { throw AgentSocketIOError.timedOut }
+                setReceiveTimeout(fd, remaining)
+            }
             let count = chunk.withUnsafeMutableBytes { read(fd, $0.baseAddress, $0.count) }
             if count < 0 {
                 if errno == EINTR { continue }

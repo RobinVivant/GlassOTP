@@ -114,7 +114,8 @@ public final class AgentSocketServer: @unchecked Sendable {
     }
 
     /// Stops listening, removes the socket file and cancels in-flight requests
-    /// (they answer `agent_access_disabled`).
+    /// (they answer `agent_access_disabled`, even if the server is released
+    /// right after).
     public func stop() {
         lock.lock()
         let source = acceptSource
@@ -175,7 +176,7 @@ public final class AgentSocketServer: @unchecked Sendable {
         }
         guard peer.uid == allowedUID else {
             onRefusal?(peer, "peer uid \(peer.uid) is not the app user")
-            respondAndClose(fd, .failure(.forbidden, "Only the GlassOTP user's own processes may connect."))
+            Self.respondAndClose(fd, .failure(.forbidden, "Only the GlassOTP user's own processes may connect."))
             return
         }
 
@@ -185,23 +186,25 @@ public final class AgentSocketServer: @unchecked Sendable {
         lock.unlock()
         guard admitted else {
             onRefusal?(peer, "too many concurrent connections")
-            respondAndClose(fd, .failure(.busy, "Too many concurrent agent requests; retry shortly."))
+            Self.respondAndClose(fd, .failure(.busy, "Too many concurrent agent requests; retry shortly."))
             return
         }
 
+        let deadline = Date().addingTimeInterval(requestReadTimeout)
         DispatchQueue.global(qos: .userInitiated).async { [self] in
             let request: AgentRequest
             do {
-                let line = try AgentSocketIO.readLine(fd: fd, maxBytes: AgentProtocol.maxRequestBytes)
+                let line = try AgentSocketIO.readLine(fd: fd, maxBytes: AgentProtocol.maxRequestBytes, deadline: deadline)
                 request = try AgentProtocol.makeDecoder().decode(AgentRequest.self, from: line)
             } catch {
                 onRefusal?(peer, "unreadable request (\(error))")
-                respondAndClose(fd, .failure(.badRequest, "Malformed request."))
+                Self.respondAndClose(fd, .failure(.badRequest, "Malformed request."))
                 finishConnection(id: nil)
                 return
             }
             guard request.version == AgentProtocol.version else {
-                respondAndClose(fd, .failure(.badRequest, "Unsupported protocol version \(request.version)."))
+                onRefusal?(peer, "unsupported protocol version \(request.version)")
+                Self.respondAndClose(fd, .failure(.badRequest, "Unsupported protocol version \(request.version)."))
                 finishConnection(id: nil)
                 return
             }
@@ -209,9 +212,19 @@ public final class AgentSocketServer: @unchecked Sendable {
             let id = UUID()
             let handler = self.handler
             lock.lock()
+            guard listenFD >= 0 else {
+                // Stopped (kill switch) while this request was being read.
+                lock.unlock()
+                onRefusal?(peer, "agent access turned off")
+                Self.respondAndClose(fd, .failure(.agentAccessDisabled, "Agent access was turned off."))
+                finishConnection(id: nil)
+                return
+            }
+            // The task answers and closes `fd` itself, so a server released
+            // right after `stop()` still answers every in-flight request.
             let task = Task.detached(priority: .userInitiated) { [weak self] in
                 let response = await handler(request, peer)
-                self?.respondAndClose(fd, response)
+                Self.respondAndClose(fd, response)
                 self?.finishConnection(id: id)
             }
             inflight[id] = task
@@ -226,7 +239,7 @@ public final class AgentSocketServer: @unchecked Sendable {
         lock.unlock()
     }
 
-    private func respondAndClose(_ fd: Int32, _ response: AgentResponse) {
+    private static func respondAndClose(_ fd: Int32, _ response: AgentResponse) {
         if let line = try? AgentSocketIO.encodeLine(response) {
             try? AgentSocketIO.writeAll(fd: fd, data: line)
         }

@@ -117,6 +117,15 @@ final class MacAgentAccessController {
     @ObservationIgnored private var server: AgentSocketServer?
     @ObservationIgnored private var didLoad = false
 
+    /// The running controller, so App Intents in this process can mark a
+    /// window as used.
+    static weak var active: MacAgentAccessController?
+
+    /// Windows already used per account ([counter, period]), kept across
+    /// launches so a restart never re-serves a code. Only the window that is
+    /// current at launch is restored.
+    static let usedWindowsKey = "glassotp.mac.agentUsedWindows"
+
     let socketPath = AgentPaths.defaultSocketPath()
     let auditLogPath = AgentPaths.defaultAuditLogPath()
 
@@ -135,6 +144,8 @@ final class MacAgentAccessController {
     func start() {
         guard !didLoad else { return }
         didLoad = true
+        Self.active = self
+        restoreUsedWindows()
         switch store.load() {
         case .success(let loaded):
             settings = loaded
@@ -171,7 +182,10 @@ final class MacAgentAccessController {
     }
 
     /// A code the person copied in the app is never handed to an agent.
-    func noteCodeUsedByPerson(accountID: UUID, counter: UInt64) {
+    func noteCodeUsedByPerson(accountID: UUID, period: Int, at date: Date) {
+        let safePeriod = period > 0 ? period : 30
+        let counter = UInt64(max(0, floor(date.timeIntervalSince1970))) / UInt64(safePeriod)
+        rememberUsedWindow(accountID: accountID, counter: counter, period: safePeriod)
         let scheduler = self.scheduler
         Task { await scheduler.markUsed(accountID: accountID, counter: counter) }
     }
@@ -192,6 +206,38 @@ final class MacAgentAccessController {
     }
 
     // MARK: - Internals
+
+    private func rememberUsedWindow(accountID: UUID, counter: UInt64, period: Int) {
+        let now = Date().timeIntervalSince1970
+        var stored = (UserDefaults.standard.dictionary(forKey: Self.usedWindowsKey) as? [String: [Int]] ?? [:])
+            .filter { _, value in
+                value.count == 2 && value[0] >= 0 && value[1] > 0 && Double(value[0] + 1) * Double(value[1]) > now
+            }
+        if let existing = stored[accountID.uuidString], existing[0] >= Int(counter) { return }
+        stored[accountID.uuidString] = [Int(counter), period]
+        UserDefaults.standard.set(stored, forKey: Self.usedWindowsKey)
+    }
+
+    private func restoreUsedWindows() {
+        guard let stored = UserDefaults.standard.dictionary(forKey: Self.usedWindowsKey) as? [String: [Int]] else {
+            return
+        }
+        let now = max(0, Date().timeIntervalSince1970)
+        let current = stored.compactMap { key, value -> (UUID, UInt64)? in
+            guard let id = UUID(uuidString: key), value.count == 2, value[0] >= 0, value[1] > 0 else { return nil }
+            // Restore only the window open right now: an older one no longer
+            // matters, and a later one could only be planted to block access.
+            guard UInt64(value[0]) == UInt64(floor(now / Double(value[1]))) else { return nil }
+            return (id, UInt64(value[0]))
+        }
+        guard !current.isEmpty else { return }
+        let scheduler = self.scheduler
+        Task {
+            for (id, counter) in current {
+                await scheduler.markUsed(accountID: id, counter: counter)
+            }
+        }
+    }
 
     private func update(_ change: (inout AgentAccessSettings) -> Void) {
         var next = settings
@@ -239,6 +285,11 @@ final class MacAgentAccessController {
             accounts: { [weak self] in self?.accountDescriptors() },
             generate: { [weak self] id, counter in
                 guard let self else { throw AgentAccessError.accountUnavailable }
+                // Checked in the same main-actor step as generation, so the
+                // kill switch cannot land between the check and the code.
+                guard self.settings.isEnabled, self.settings.enabledAccountIDs.contains(id) else {
+                    throw AgentBackendError.accessRevoked
+                }
                 return try self.generateCode(accountID: id, counter: counter)
             },
             didServe: { [weak self] event in self?.didServe(event) }
@@ -291,6 +342,7 @@ final class MacAgentAccessController {
     }
 
     private func didServe(_ event: AgentServeEvent) {
+        rememberUsedWindow(accountID: event.account.id, counter: event.counter, period: event.account.period)
         let caller = Self.callerName(event.peer)
         lastServe = AgentServeRecord(accountName: event.account.name, caller: caller, date: Date())
         guard settings.showHUDOnServe,

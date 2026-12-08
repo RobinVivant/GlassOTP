@@ -26,37 +26,73 @@ public final class AgentMCPServer: @unchecked Sendable {
         self.now = now
     }
 
-    /// Serves stdin until EOF. Requests run concurrently; responses are
-    /// written one line at a time.
+    /// Longest accepted input line; longer lines are answered with a parse error.
+    static let maxLineBytes = 1 << 20
+
+    /// Serves stdin until EOF. Messages are split on LF bytes only (U+2028
+    /// and friends are legal inside JSON strings). Requests run concurrently;
+    /// responses are written one line at a time.
     public func run(
         input: FileHandle = .standardInput,
         output: FileHandle = .standardOutput
     ) async {
         let writeLock = NSLock()
         await withTaskGroup(of: Void.self) { group in
+            func dispatch(_ data: Data) {
+                group.addTask { [self] in
+                    guard let response = await handle(line: data) else { return }
+                    writeLock.withLock {
+                        try? output.write(contentsOf: response + Data([0x0A]))
+                    }
+                }
+            }
+            var buffer = Data()
+            var overflow = false
             do {
-                for try await line in input.bytes.lines {
-                    let data = Data(line.utf8)
-                    group.addTask { [self] in
-                        guard let response = await handle(line: data) else { return }
-                        writeLock.withLock {
-                            try? output.write(contentsOf: response + Data([0x0A]))
-                        }
+                for try await byte in input.bytes {
+                    if byte == 0x0A {
+                        dispatch(overflow ? Data("{".utf8) : buffer)
+                        buffer.removeAll(keepingCapacity: true)
+                        overflow = false
+                    } else if buffer.count < Self.maxLineBytes {
+                        buffer.append(byte)
+                    } else {
+                        overflow = true
                     }
                 }
             } catch {
                 return
             }
+            if !buffer.isEmpty { dispatch(buffer) }
         }
     }
 
-    /// Handles one JSON-RPC message. Returns the response line, or nil for
-    /// notifications and empty lines.
+    /// Handles one JSON-RPC message or batch. Returns the response line, or
+    /// nil for notifications and empty lines.
     public func handle(line: Data) async -> Data? {
         let trimmed = String(decoding: line, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
-        guard let object = (try? JSONSerialization.jsonObject(with: Data(trimmed.utf8))) as? [String: Any] else {
-            return encode(["jsonrpc": "2.0", "id": NSNull(), "error": ["code": -32700, "message": "Parse error"]])
+        guard let parsed = try? JSONSerialization.jsonObject(with: Data(trimmed.utf8), options: [.fragmentsAllowed]) else {
+            return encode(Self.errorObject(id: NSNull(), code: -32700, message: "Parse error"))
+        }
+        if let batch = parsed as? [Any] {
+            guard !batch.isEmpty else {
+                return encode(Self.errorObject(id: NSNull(), code: -32600, message: "Invalid Request"))
+            }
+            var responses: [[String: Any]] = []
+            for element in batch {
+                if let response = await handleMessage(element) { responses.append(response) }
+            }
+            guard !responses.isEmpty else { return nil }
+            return try? JSONSerialization.data(withJSONObject: responses, options: [.withoutEscapingSlashes])
+        }
+        guard let response = await handleMessage(parsed) else { return nil }
+        return encode(response)
+    }
+
+    private func handleMessage(_ message: Any) async -> [String: Any]? {
+        guard let object = message as? [String: Any] else {
+            return Self.errorObject(id: NSNull(), code: -32600, message: "Invalid Request")
         }
         let id = object["id"]
         guard let method = object["method"] as? String else {
@@ -206,12 +242,16 @@ public final class AgentMCPServer: @unchecked Sendable {
         ["content": [["type": "text", "text": text]], "isError": isError]
     }
 
-    private func result(id: Any, _ value: [String: Any]) -> Data? {
-        encode(["jsonrpc": "2.0", "id": id, "result": value])
+    private func result(id: Any, _ value: [String: Any]) -> [String: Any] {
+        ["jsonrpc": "2.0", "id": id, "result": value]
     }
 
-    private func error(id: Any, code: Int, message: String) -> Data? {
-        encode(["jsonrpc": "2.0", "id": id, "error": ["code": code, "message": message]])
+    private func error(id: Any, code: Int, message: String) -> [String: Any] {
+        Self.errorObject(id: id, code: code, message: message)
+    }
+
+    private static func errorObject(id: Any, code: Int, message: String) -> [String: Any] {
+        ["jsonrpc": "2.0", "id": id, "error": ["code": code, "message": message]]
     }
 
     private func encode(_ object: [String: Any]) -> Data? {

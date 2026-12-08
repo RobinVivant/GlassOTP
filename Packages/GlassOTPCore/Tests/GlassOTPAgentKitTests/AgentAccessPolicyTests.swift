@@ -133,6 +133,42 @@ struct AgentAccessPolicyTests {
         #expect(await backend.generated.count == 1)
     }
 
+    @Test("A revoke that lands with code generation refuses the request and writes no file")
+    func revokeAtGeneration() async {
+        let scratch = ScratchDirectory()
+        defer { scratch.remove() }
+        let backend = FakeVaultBackend(settings: AgentFixtures.settings([AgentFixtures.jumpCloudID]), accounts: AgentFixtures.all)
+        await backend.setRevokeOnGenerate(true)
+        let (processor, _, _) = makeProcessor(backend: backend, clock: TestClock(1000), scratch: scratch)
+        let response = await processor.handle(AgentRequest(op: .code), peer: AgentFixtures.peer)
+        #expect(response.error == .agentAccessDisabled)
+        #expect(response.path == nil && response.code == nil)
+        #expect(((try? FileManager.default.contentsOfDirectory(atPath: scratch.sub("codes"))) ?? []).isEmpty)
+        #expect(await backend.served.isEmpty)
+    }
+
+    @Test("When the audit log cannot be written, the code is withheld and its file removed")
+    func auditFailureWithholdsCode() async throws {
+        let scratch = ScratchDirectory()
+        defer { scratch.remove() }
+        let backend = FakeVaultBackend(settings: AgentFixtures.settings([AgentFixtures.jumpCloudID]), accounts: AgentFixtures.all)
+        let (processor, audit, _) = makeProcessor(backend: backend, clock: TestClock(1000), scratch: scratch)
+        try FileManager.default.createDirectory(atPath: audit.path, withIntermediateDirectories: true)
+
+        let file = await processor.handle(AgentRequest(op: .code, delivery: .file), peer: AgentFixtures.peer)
+        #expect(file.error == .internalError)
+        #expect(file.path == nil)
+        #expect(((try? FileManager.default.contentsOfDirectory(atPath: scratch.sub("codes"))) ?? []).isEmpty)
+
+        let inline = await processor.handle(
+            AgentRequest(op: .code, delivery: .inline, minValiditySeconds: 0, timeoutSeconds: 60),
+            peer: AgentFixtures.peer
+        )
+        #expect(inline.error == .internalError)
+        #expect(inline.code == nil)
+        #expect(await backend.served.isEmpty)
+    }
+
     @Test("The audit log records every outcome with the peer, is 0600, and never holds a code")
     func auditLog() async throws {
         let scratch = ScratchDirectory()

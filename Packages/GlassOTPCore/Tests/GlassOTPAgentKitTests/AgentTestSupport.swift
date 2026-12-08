@@ -36,6 +36,7 @@ actor FakeVaultBackend: AgentVaultBackend {
     private(set) var accounts: [AgentAccountDescriptor]?
     private(set) var served: [AgentServeEvent] = []
     private(set) var generated: [(UUID, UInt64)] = []
+    private var revokeOnGenerate = false
 
     init(settings: AgentAccessSettings, accounts: [AgentAccountDescriptor]?) {
         self.settings = settings
@@ -46,11 +47,17 @@ actor FakeVaultBackend: AgentVaultBackend {
         self.settings = settings
     }
 
+    /// Makes `generateCode` throw as the app does when access was just turned off.
+    func setRevokeOnGenerate(_ revoke: Bool) {
+        revokeOnGenerate = revoke
+    }
+
     func agentSettings() async -> AgentAccessSettings { settings }
 
     func agentAccounts() async -> [AgentAccountDescriptor]? { accounts }
 
     func generateCode(accountID: UUID, counter: UInt64) async throws -> String {
+        if revokeOnGenerate { throw AgentBackendError.accessRevoked }
         generated.append((accountID, counter))
         return Self.code(for: counter)
     }

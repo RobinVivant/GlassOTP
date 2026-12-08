@@ -139,11 +139,11 @@ The same binary works as a CLI: `glassotp-mcp list` and `glassotp-mcp code [ACCO
 | Transport | A Unix domain socket at `~/Library/Application Support/GlassOTP/Agent/agent.sock` (directory `0700`, socket `0600`). No TCP, UDP or Bonjour listener. |
 | Who may connect | Only processes of the same macOS user (kernel `getpeereid` check); others are refused before the request is read. |
 | What is served | TOTP codes of opted-in accounts only. HOTP accounts, other accounts and secrets are never served; accounts not enabled look absent. |
-| Rate limit | One code per account per 30 s window. A second request waits for the next window (up to `timeout_seconds`, default 45 s) and never gets a code already served or copied in the app. |
-| Audit | Every request is logged to `~/Library/Logs/GlassOTP/agent-access.log` (`0600`) with time, account, caller process path and pid, and result. Codes and secrets are never logged. |
+| Rate limit | One code per account per 30 s window. A second request waits for the next window (up to `timeout_seconds`, default 45 s) and never gets a code already served or copied in the app, also after an app restart. |
+| Audit | Every request is logged to `~/Library/Logs/GlassOTP/agent-access.log` (`0600`) with time, account, caller process path and pid, and result. Codes and secrets are never logged, and a code is withheld if its entry cannot be written. |
 | Kill switch | Right-click the menu bar icon -> **Allow Agent Access**, or the terminal icon in the panel header. Turning it off removes the socket at once. |
 
-The opt-in settings live in a `ThisDeviceOnly` Data Protection Keychain item in the app's access group, so other processes cannot turn agent access on.
+The opt-in settings live in a `ThisDeviceOnly` Data Protection Keychain item in the app's access group, so other processes cannot turn agent access on. Agent Access does not cover the `glassotp://account/<id>` widget links, which copy any account's code; see [SECURITY.md](SECURITY.md).
 
 ## Building & Signing
 

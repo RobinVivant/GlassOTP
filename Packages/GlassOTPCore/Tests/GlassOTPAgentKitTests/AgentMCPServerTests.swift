@@ -156,6 +156,47 @@ struct AgentMCPServerTests {
         #expect((unknownTool["error"] as? [String: Any])?["code"] as? Int == -32602)
     }
 
+    @Test("Batches get an array of responses; non-object messages get Invalid Request")
+    func batchesAndInvalidRequests() async throws {
+        let server = AgentMCPServer(client: StubAgentClient { _ in AgentResponse(ok: true) }, serverVersion: "1")
+        let batch = try JSONSerialization.data(withJSONObject: [
+            ["jsonrpc": "2.0", "id": 1, "method": "ping"],
+            ["jsonrpc": "2.0", "method": "notifications/initialized"],
+            ["jsonrpc": "2.0", "id": 2, "method": "tools/list"],
+        ])
+        let reply = try #require(await server.handle(line: batch))
+        let array = try #require(try JSONSerialization.jsonObject(with: reply) as? [[String: Any]])
+        #expect(array.compactMap { $0["id"] as? Int } == [1, 2])
+
+        for raw in ["42", "[]", "\"x\""] {
+            let response = try #require(await server.handle(line: Data(raw.utf8)))
+            let object = try #require(try JSONSerialization.jsonObject(with: response) as? [String: Any])
+            #expect((object["error"] as? [String: Any])?["code"] as? Int == -32600)
+        }
+        let onlyNotifications = try JSONSerialization.data(withJSONObject: [["jsonrpc": "2.0", "method": "notifications/initialized"]])
+        #expect(await server.handle(line: onlyNotifications) == nil)
+    }
+
+    @Test("stdin is split on LF only, so U+2028 inside a JSON string keeps the message whole")
+    func lineSeparatorInsideString() async throws {
+        let client = StubAgentClient { _ in .failure(.accountNotFound, "none") }
+        let server = AgentMCPServer(client: client, serverVersion: "1")
+        let input = Pipe()
+        let output = Pipe()
+        let message = "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"get_otp\",\"arguments\":{\"account\":\"a\u{2028}b\"}}}\n"
+        try input.fileHandleForWriting.write(contentsOf: Data(message.utf8))
+        try input.fileHandleForWriting.close()
+        await server.run(input: input.fileHandleForReading, output: output.fileHandleForWriting)
+        try output.fileHandleForWriting.close()
+
+        let lines = output.fileHandleForReading.readDataToEndOfFile().split(separator: 0x0A)
+        #expect(lines.count == 1)
+        let first = try #require(lines.first)
+        let object = try #require(try JSONSerialization.jsonObject(with: Data(first)) as? [String: Any])
+        #expect(object["id"] as? Int == 2)
+        #expect(client.requests.first?.account == "a\u{2028}b")
+    }
+
     @Test("The MCP server talks to the app over the real socket end to end")
     func endToEndOverSocket() async throws {
         let scratch = ScratchDirectory()

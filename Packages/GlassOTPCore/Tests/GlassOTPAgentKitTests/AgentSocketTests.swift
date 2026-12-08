@@ -114,6 +114,82 @@ struct AgentSocketTests {
         let wrongVersion = try rawExchange(path: path, payload: try AgentSocketIO.encodeLine(request))
         #expect(wrongVersion.error == .badRequest)
         #expect(probe.handled.isEmpty)
+        #expect(probe.refusals.count == 3)
+        #expect(probe.refusals.last == "unsupported protocol version 99")
+    }
+
+    @Test("The kill switch answers a waiting request even when the server is released right after stop()")
+    func killSwitchAnswersWaitingRequest() async throws {
+        let scratch = ScratchDirectory()
+        defer { scratch.remove() }
+        let path = scratch.sub("agent/agent.sock")
+        let probe = SocketProbe()
+        var server: AgentSocketServer? = AgentSocketServer(socketPath: path, requestReadTimeout: 2) { _, peer in
+            probe.recordHandled(peer)
+            do {
+                try await Task.sleep(nanoseconds: 30_000_000_000)
+            } catch {
+                return .failure(.agentAccessDisabled, "Agent access was turned off while this request waited.")
+            }
+            return AgentResponse(ok: true)
+        }
+        try server?.start()
+
+        let client = Task {
+            try await AgentSocketClient(socketPath: path).send(AgentRequest(op: .list), timeout: 20)
+        }
+        let waitLimit = Date().addingTimeInterval(5)
+        while probe.handled.isEmpty, Date() < waitLimit {
+            try await Task.sleep(nanoseconds: 20_000_000)
+        }
+        #expect(probe.handled.count == 1)
+
+        let stoppedAt = Date()
+        server?.stop()
+        server = nil // the app drops its only reference right after stop()
+        let response = try await client.value
+        #expect(response.error == .agentAccessDisabled)
+        #expect(Date().timeIntervalSince(stoppedAt) < 3)
+        #expect(fileMode(path) == nil)
+    }
+
+    @Test("A peer that trickles bytes is cut off at the whole-request deadline")
+    func tricklingPeerIsCutOff() async throws {
+        let scratch = ScratchDirectory()
+        defer { scratch.remove() }
+        let path = scratch.sub("agent/agent.sock")
+        let probe = SocketProbe()
+        let server = probe.makeServer(path: path) // 2 s request deadline
+        try server.start()
+        defer { server.stop() }
+
+        var address = try AgentSocketIO.makeAddress(path: path)
+        let fd = socket(AF_UNIX, SOCK_STREAM, 0)
+        #expect(fd >= 0)
+        defer { close(fd) }
+        AgentSocketIO.setNoSigPipe(fd)
+        let connected = withUnsafePointer(to: &address) { pointer in
+            pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                connect(fd, $0, socklen_t(MemoryLayout<sockaddr_un>.size))
+            }
+        }
+        #expect(connected == 0)
+
+        // One byte every 0.4 s never trips a per-read timeout; only the
+        // whole-request deadline ends it.
+        let started = Date()
+        var byte: UInt8 = 0x7B
+        while Date().timeIntervalSince(started) < 10, probe.refusals.isEmpty {
+            _ = write(fd, &byte, 1)
+            try await Task.sleep(nanoseconds: 400_000_000)
+        }
+        #expect(Date().timeIntervalSince(started) < 4)
+        #expect(probe.refusals.first?.hasPrefix("unreadable request") == true)
+        AgentSocketIO.setTimeouts(fd, receive: 5, send: 5)
+        let line = try AgentSocketIO.readLine(fd: fd, maxBytes: AgentProtocol.maxResponseBytes)
+        let response = try AgentProtocol.makeDecoder().decode(AgentResponse.self, from: line)
+        #expect(response.error == .badRequest)
+        #expect(probe.handled.isEmpty)
     }
 
     @Test("A non-socket file at the socket path is never replaced")

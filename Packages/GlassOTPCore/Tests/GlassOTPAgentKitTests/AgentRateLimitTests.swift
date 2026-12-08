@@ -131,4 +131,23 @@ struct AgentRateLimitTests {
         #expect(limited.retryAfterSeconds == 20)
         #expect(limited.code == nil && limited.path == nil)
     }
+
+    @Test("A wait that overruns (the Mac slept) never serves the expired window")
+    func oversleptWaitTakesAFreshWindow() async throws {
+        let scratch = ScratchDirectory()
+        defer { scratch.remove() }
+        let clock = TestClock(1000)
+        let backend = FakeVaultBackend(settings: AgentFixtures.settings([AgentFixtures.jumpCloudID]), accounts: AgentFixtures.all)
+        let (processor, _, _) = makeProcessor(backend: backend, clock: clock, scratch: scratch)
+
+        let first = await processor.handle(AgentRequest(op: .code, delivery: .inline), peer: AgentFixtures.peer)
+        #expect(first.ok)
+        clock.setOnSleep { _ in clock.advance(600) } // ten minutes asleep mid-wait
+        let second = await processor.handle(AgentRequest(op: .code, delivery: .inline), peer: AgentFixtures.peer)
+        #expect(second.ok)
+        let expiry = try #require(second.expiresAt)
+        #expect(expiry.timeIntervalSince(clock.now) >= 8)
+        #expect(await backend.generated.map(\.1) == [33, 54])
+        #expect(second.code == FakeVaultBackend.code(for: 54))
+    }
 }
