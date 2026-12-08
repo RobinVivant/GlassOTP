@@ -63,7 +63,11 @@ public final class AgentMCPServer: @unchecked Sendable {
             } catch {
                 return
             }
-            if !buffer.isEmpty { dispatch(buffer) }
+            if overflow {
+                dispatch(Data("{".utf8))
+            } else if !buffer.isEmpty {
+                dispatch(buffer)
+            }
         }
     }
 

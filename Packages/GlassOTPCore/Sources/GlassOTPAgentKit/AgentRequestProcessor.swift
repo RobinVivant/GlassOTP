@@ -112,10 +112,12 @@ public final class AgentRequestProcessor: Sendable {
         }
 
         let delivery = request.delivery ?? .file
+        // A window never has more than `period` seconds left, so asking for
+        // more would make every window too short.
         let minValidity = Self.clamp(
             request.minValiditySeconds,
             default: AgentProtocol.defaultMinValiditySeconds,
-            max: AgentProtocol.maxMinValiditySeconds
+            max: max(0, min(AgentProtocol.maxMinValiditySeconds, TimeInterval(account.effectivePeriod) - 1))
         )
         let timeout = Self.clamp(
             request.timeoutSeconds,

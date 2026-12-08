@@ -150,4 +150,32 @@ struct AgentRateLimitTests {
         #expect(await backend.generated.map(\.1) == [33, 54])
         #expect(second.code == FakeVaultBackend.code(for: 54))
     }
+
+    @Test("A scheduler seeded with windows used before a restart never hands them out again")
+    func seededSchedulerSkipsUsedWindow() async {
+        let clock = TestClock(1000)
+        let scheduler = AgentCodeScheduler(now: { clock.now }, usedCounters: [AgentFixtures.jumpCloudID: 33])
+        let reserved = await scheduler.reserve(accountID: AgentFixtures.jumpCloudID, period: 30, minValidity: 8, maxWait: 45)
+        #expect((try? reserved.get())?.counter == 34)
+        let other = await scheduler.reserve(accountID: AgentFixtures.githubID, period: 30, minValidity: 8, maxWait: 45)
+        #expect((try? other.get())?.counter == 33)
+    }
+
+    @Test("A minimum validity above the account's period is capped instead of starving the request")
+    func minValidityCappedToPeriod() async {
+        let scratch = ScratchDirectory()
+        defer { scratch.remove() }
+        let short = AgentAccountDescriptor(
+            id: AgentFixtures.jumpCloudID, issuer: "JumpCloud", label: "dev@example.com",
+            displayName: "JumpCloud", isTOTP: true, isSupported: true, digits: 6, period: 20
+        )
+        let backend = FakeVaultBackend(settings: AgentFixtures.settings([AgentFixtures.jumpCloudID]), accounts: [short])
+        let (processor, _, _) = makeProcessor(backend: backend, clock: TestClock(1000), scratch: scratch)
+        let response = await processor.handle(
+            AgentRequest(op: .code, delivery: .inline, minValiditySeconds: 25),
+            peer: AgentFixtures.peer
+        )
+        #expect(response.ok)
+        #expect(await backend.generated.map(\.1) == [50])
+    }
 }

@@ -56,8 +56,11 @@ public actor AgentCodeScheduler {
     private var lastIssuedCounter: [UUID: UInt64] = [:]
     private let now: @Sendable () -> Date
 
-    public init(now: @escaping @Sendable () -> Date = { Date() }) {
+    /// `usedCounters` seeds windows already used before this scheduler
+    /// existed (for example before an app restart).
+    public init(now: @escaping @Sendable () -> Date = { Date() }, usedCounters: [UUID: UInt64] = [:]) {
         self.now = now
+        self.lastIssuedCounter = usedCounters
     }
 
     public func reserve(

@@ -112,7 +112,7 @@ final class MacAgentAccessController {
 
     @ObservationIgnored weak var vault: MacVaultViewModel?
     @ObservationIgnored private let store = AgentAccessSettingsStore()
-    @ObservationIgnored private let scheduler = AgentCodeScheduler()
+    @ObservationIgnored private var scheduler = AgentCodeScheduler()
     @ObservationIgnored private let auditLog = AgentAuditLog()
     @ObservationIgnored private var server: AgentSocketServer?
     @ObservationIgnored private var didLoad = false
@@ -145,7 +145,8 @@ final class MacAgentAccessController {
         guard !didLoad else { return }
         didLoad = true
         Self.active = self
-        restoreUsedWindows()
+        // Seeded before the socket opens, so no request can race the restore.
+        scheduler = AgentCodeScheduler(usedCounters: Self.restoredUsedWindows())
         switch store.load() {
         case .success(let loaded):
             settings = loaded
@@ -209,34 +210,31 @@ final class MacAgentAccessController {
 
     private func rememberUsedWindow(accountID: UUID, counter: UInt64, period: Int) {
         let now = Date().timeIntervalSince1970
+        // Values are user-writable defaults: compute in Double so a planted
+        // Int.max cannot overflow.
         var stored = (UserDefaults.standard.dictionary(forKey: Self.usedWindowsKey) as? [String: [Int]] ?? [:])
             .filter { _, value in
-                value.count == 2 && value[0] >= 0 && value[1] > 0 && Double(value[0] + 1) * Double(value[1]) > now
+                value.count == 2 && value[0] >= 0 && value[1] > 0 && (Double(value[0]) + 1) * Double(value[1]) > now
             }
-        if let existing = stored[accountID.uuidString], existing[0] >= Int(counter) { return }
-        stored[accountID.uuidString] = [Int(counter), period]
+        if let existing = stored[accountID.uuidString], existing[0] >= Int(clamping: counter) { return }
+        stored[accountID.uuidString] = [Int(clamping: counter), period]
         UserDefaults.standard.set(stored, forKey: Self.usedWindowsKey)
     }
 
-    private func restoreUsedWindows() {
-        guard let stored = UserDefaults.standard.dictionary(forKey: Self.usedWindowsKey) as? [String: [Int]] else {
-            return
+    private static func restoredUsedWindows() -> [UUID: UInt64] {
+        guard let stored = UserDefaults.standard.dictionary(forKey: usedWindowsKey) as? [String: [Int]] else {
+            return [:]
         }
         let now = max(0, Date().timeIntervalSince1970)
-        let current = stored.compactMap { key, value -> (UUID, UInt64)? in
-            guard let id = UUID(uuidString: key), value.count == 2, value[0] >= 0, value[1] > 0 else { return nil }
+        var restored: [UUID: UInt64] = [:]
+        for (key, value) in stored {
+            guard let id = UUID(uuidString: key), value.count == 2, value[0] >= 0, value[1] > 0 else { continue }
             // Restore only the window open right now: an older one no longer
             // matters, and a later one could only be planted to block access.
-            guard UInt64(value[0]) == UInt64(floor(now / Double(value[1]))) else { return nil }
-            return (id, UInt64(value[0]))
+            guard Double(value[0]) == floor(now / Double(value[1])) else { continue }
+            restored[id] = UInt64(value[0])
         }
-        guard !current.isEmpty else { return }
-        let scheduler = self.scheduler
-        Task {
-            for (id, counter) in current {
-                await scheduler.markUsed(accountID: id, counter: counter)
-            }
-        }
+        return restored
     }
 
     private func update(_ change: (inout AgentAccessSettings) -> Void) {
