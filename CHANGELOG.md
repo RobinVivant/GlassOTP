@@ -16,7 +16,7 @@ All notable changes to GlassOTP are documented in this file.
 - Bumped bundle versions (`1.3.0`, build `4`).
 
 ### Fixed
-- Fixed a macOS crash ("more Update Constraints in Window passes than there are views in the window") when the copy or "Agent fetched" HUD appeared: the HUD and the menu bar panel size their windows themselves, so their SwiftUI hosting views no longer push size limits onto them.
+- Fixed a macOS crash ("more Update Constraints in Window passes than there are views in the window") when the copy or "Agent fetched" HUD appeared with a title close to the HUD's minimum width, such as "Agent fetched JumpCloud User". The HUD's SwiftUI view kept shrinking its window to fit, its one-line title truncated further each time, and AppKit aborted. The HUD now sizes its window once and the SwiftUI view no longer resizes it; the menu bar panel also no longer takes size limits from its SwiftUI view.
 
 ## [1.2.0] - 2026-11-25
 

@@ -37,18 +37,29 @@ final class CopyHUDController {
 
         let hostingView = NSHostingView(rootView: hudView)
         let fittingSize = hostingView.fittingSize
-        let width = max(250, fittingSize.width.rounded(.up))
-        let height = max(54, fittingSize.height.rounded(.up))
-        // The panel is sized here. Left at its default, the hosting view also
-        // pushes its SwiftUI min/max size onto the panel, and the two can
-        // fight until AppKit aborts the app ("more Update Constraints in
-        // Window passes than there are views in the window").
+        let size = NSSize(
+            width: max(250, fittingSize.width.rounded(.up)),
+            height: max(54, fittingSize.height.rounded(.up))
+        )
+        let width = size.width
+        let height = size.height
         hostingView.sizingOptions = []
+        hostingView.frame = NSRect(origin: .zero, size: size)
+        hostingView.autoresizingMask = [.width, .height]
+
+        // The panel is sized here, so the hosting view sits in a plain
+        // container instead of being the panel's content view. As a content
+        // view it resizes the window to its SwiftUI content after every
+        // layout (even with empty sizingOptions). The one-line title then
+        // truncates, the content narrows, the window shrinks again, and
+        // AppKit aborts the app ("more Update Constraints in Window passes
+        // than there are views in the window").
+        let container = NSView(frame: NSRect(origin: .zero, size: size))
+        container.addSubview(hostingView)
 
         let hudPanel = ensurePanel()
-        hostingView.frame = NSRect(origin: .zero, size: NSSize(width: width, height: height))
-        hudPanel.contentView = hostingView
-        hudPanel.setContentSize(NSSize(width: width, height: height))
+        hudPanel.contentView = container
+        hudPanel.setContentSize(size)
 
         let mouseScreen = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) }
             ?? NSScreen.main
