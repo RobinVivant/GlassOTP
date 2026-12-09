@@ -115,6 +115,36 @@ All exports are parsed and decrypted on-device. Unencrypted exports skip passwor
 
 `GlassOTP` and `GlassOTPMac` share the Keychain access group `$(AppIdentifierPrefix)com.robinvivant.glassotp.shared`, so accounts sync between iPhone and Mac when signed with the same Apple Developer Team and Apple Account (with iCloud Keychain enabled).
 
+## Agent Access on macOS (MCP)
+
+Local coding agents (Claude Code, Codex, OpenCode or any MCP client) can fetch the current TOTP code of accounts you enable, for example the MFA code `saml2aws` asks for. It is off by default.
+
+1. In the menu bar app, open **Settings** -> **Agent Access**, turn on **Allow Local Agents to Fetch Codes**, and tick each account agents may use.
+2. Register the bundled MCP server with your agent. It is a stdio server with no arguments:
+
+    ```bash
+    claude mcp add glassotp -- /Applications/GlassOTP.app/Contents/MacOS/glassotp-mcp
+    ```
+
+3. The agent calls `get_otp` (optionally with `account`). By default the code is written to a new `0600` file and only its path is returned, so the code stays out of the transcript:
+
+    ```bash
+    SAML2AWS_MFA_TOKEN="$(cat "$OTP_FILE")" saml2aws login -a <profile> --skip-prompt; rm -f "$OTP_FILE"
+    ```
+
+The same binary works as a CLI: `glassotp-mcp list` and `glassotp-mcp code [ACCOUNT] [--inline]` (exit code 5 means rate limited).
+
+| Rule | Behavior |
+|---|---|
+| Transport | A Unix domain socket at `~/Library/Application Support/GlassOTP/Agent/agent.sock` (directory `0700`, socket `0600`). No TCP, UDP or Bonjour listener. |
+| Who may connect | Only processes of the same macOS user (kernel `getpeereid` check); others are refused before the request is read. |
+| What is served | TOTP codes of opted-in accounts only. HOTP accounts, other accounts and secrets are never served; accounts not enabled look absent. |
+| Rate limit | One code per account per 30 s window. A second request waits for the next window (up to `timeout_seconds`, default 45 s) and never gets a code already served or copied in the app, also after an app restart. |
+| Audit | Every request is logged to `~/Library/Logs/GlassOTP/agent-access.log` (`0600`) with time, account, caller process path and pid, and result. Codes and secrets are never logged, and a code is withheld if its entry cannot be written. |
+| Kill switch | Right-click the menu bar icon -> **Allow Agent Access**, or the terminal icon in the panel header. Turning it off removes the socket at once. |
+
+The opt-in settings live in a `ThisDeviceOnly` Data Protection Keychain item in the app's access group, so other processes cannot turn agent access on. Agent Access does not cover the `glassotp://account/<id>` widget links, which copy any account's code; see [SECURITY.md](SECURITY.md).
+
 ## Building & Signing
 
 1. Copy `Config/Signing.local.xcconfig.example` to `Config/Signing.local.xcconfig` (gitignored) and set `DEVELOPMENT_TEAM = YOUR_TEAM_ID` (or pass `DEVELOPMENT_TEAM=YOUR_TEAM_ID` to `xcodebuild`).
@@ -131,8 +161,8 @@ All exports are parsed and decrypted on-device. Unencrypted exports skip passwor
 | `GlassOTP/` | iOS SwiftUI app sources, Liquid Glass views, view models, assets, and entitlements |
 | `GlassOTPWidget/` | WidgetKit Home Screen and Lock Screen widgets |
 | `Shared/` | Shared AppIntents (`CopyOTPWidgetIntent`, `RevealOTPWidgetIntent`) compiled into both iOS app and widget targets |
-| `GlassOTPMac/` | macOS menu bar app (`GlassOTP.app`), Carbon global hotkeys, quick-search panel, confirmation HUD, and `CopyMacOTPIntent` |
-| `Packages/GlassOTPCore/` | Shared Swift 6.2 package: Base32, RFC 4226/6238 OTP generation, URI/migration parser, crypto primitives (`PBKDF2`, `RNCryptor v3`, `AES-GCM`, `scrypt`), universal multi-provider `VaultImporter`, OTP Auth & `.glassotp` codecs, Data Protection Keychain store, brand catalog (`brand_logos.json`), SVG path parser, categorizer, and unit tests |
+| `GlassOTPMac/` | macOS menu bar app (`GlassOTP.app`), Carbon global hotkeys, quick-search panel, confirmation HUD, agent access controller, and `CopyMacOTPIntent` |
+| `Packages/GlassOTPCore/` | Shared Swift 6.2 package: Base32, RFC 4226/6238 OTP generation, URI/migration parser, crypto primitives (`PBKDF2`, `RNCryptor v3`, `AES-GCM`, `scrypt`), universal multi-provider `VaultImporter`, OTP Auth & `.glassotp` codecs, Data Protection Keychain store, brand catalog (`brand_logos.json`), SVG path parser, categorizer, and unit tests; `GlassOTPAgentKit` (agent socket service, rate limiter, audit log, MCP server) and the `glassotp-mcp` executable |
 | `Config/` | Tracked `Signing.xcconfig` and `Signing.local.xcconfig.example` template for contributor signing |
 | `scripts/generate_brand_catalog.py` | Script to regenerate `brand_logos.json` vector paths and service mappings |
 | `project.yml` | XcodeGen project definition for all targets and schemes |

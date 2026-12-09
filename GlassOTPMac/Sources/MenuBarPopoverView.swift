@@ -118,6 +118,18 @@ struct MenuBarPopoverView: View {
 
             Spacer()
 
+            if vault.agentAccess.isEnabled {
+                Button {
+                    vault.agentAccess.setEnabled(false)
+                } label: {
+                    Image(systemName: "terminal.fill")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Color.accentColor)
+                }
+                .buttonStyle(.borderless)
+                .help("Agent access is on. Click to turn it off.")
+            }
+
             Button {
                 vault.reloadFromStore()
             } label: {
@@ -237,6 +249,7 @@ struct MenuBarPopoverView: View {
                                     folderName: vault.selectedFolderID == nil ? vault.folderName(for: account.folderID) : nil,
                                     hotKey: vault.hotKey(for: account.id),
                                     isMenuBarLive: vault.menuBarAccountID == account.id,
+                                    isAgentEnabled: vault.agentAccess.isAccountEnabled(account.id),
                                     isHighlighted: index == min(vault.selectedAccountIndex, displayed.count - 1),
                                     slotIndex: index < 9 ? index + 1 : nil,
                                     onCopy: {
@@ -253,6 +266,12 @@ struct MenuBarPopoverView: View {
                                     },
                                     onOpenShortcutSettings: {
                                         vault.showingSettings = true
+                                    },
+                                    onToggleAgentAccess: {
+                                        vault.agentAccess.setAccount(
+                                            account.id,
+                                            enabled: !vault.agentAccess.isAccountEnabled(account.id)
+                                        )
                                     }
                                 )
                                 .id(account.id)
@@ -587,6 +606,8 @@ struct MenuBarPopoverView: View {
                     .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 }
 
+                AgentAccessSettingsSection(vault: vault)
+
                 VStack(alignment: .leading, spacing: 8) {
                     Text("VAULT & APP")
                         .font(.caption2.weight(.bold))
@@ -813,6 +834,7 @@ private struct MacAccountRowView: View {
     let folderName: String?
     let hotKey: HotKeyCombo?
     let isMenuBarLive: Bool
+    let isAgentEnabled: Bool
     let isHighlighted: Bool
     let slotIndex: Int?
     let onCopy: () -> Void
@@ -820,6 +842,7 @@ private struct MacAccountRowView: View {
     let onToggleMenuBar: () -> Void
     let onAssignHotKey: (HotKeyCombo?) -> Void
     let onOpenShortcutSettings: () -> Void
+    let onToggleAgentAccess: () -> Void
 
     @State private var isHovering = false
 
@@ -938,6 +961,12 @@ private struct MacAccountRowView: View {
 
             Button(account.isPinned ? "Unpin" : "Pin to Top") {
                 onTogglePin()
+            }
+
+            if account.type == .totp && account.isSupportedAlgorithm {
+                Button(isAgentEnabled ? "Disallow Agent Access" : "Allow Agent Access") {
+                    onToggleAgentAccess()
+                }
             }
         }
     }

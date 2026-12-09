@@ -68,6 +68,14 @@ struct CopyMacOTPIntent: AppIntent {
         let codeSnapshot = OTPGenerator.snapshot(for: resolvedTarget, at: generationDate, includeNextCode: false)
         await MainActor.run {
             MacClipboardWriter.copyOTP(codeSnapshot.code)
+            if resolvedTarget.type == .totp {
+                // An agent never receives a code the person already used.
+                MacAgentAccessController.active?.noteCodeUsedByPerson(
+                    accountID: resolvedTarget.id,
+                    period: resolvedTarget.period,
+                    at: generationDate
+                )
+            }
             CopyHUDController.shared.show(
                 account: resolvedTarget,
                 formattedCode: codeSnapshot.formattedCode,

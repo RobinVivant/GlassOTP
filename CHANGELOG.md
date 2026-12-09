@@ -2,6 +2,22 @@
 
 All notable changes to GlassOTP are documented in this file.
 
+## [1.3.0] - 2026-12-08
+
+### Added
+- macOS agent access (off by default): local agents fetch TOTP codes of opted-in accounts through the bundled `glassotp-mcp` stdio MCP server and CLI (`get_otp`, `list_otp_accounts`; `glassotp-mcp list|code`).
+- `GlassOTPAgentKit` package library: Unix domain socket service (`0700` directory, `0600` socket, same-uid peers only via `getpeereid`), one code per account per 30 s window with waiting for the next window, `0600` code-file delivery by default, and a JSON-lines audit log without codes or secrets.
+- Agent Access settings (master switch, per-account opt-in, serve notice, log, MCP command path), an **Allow Agent Access** row action, a right-click menu-bar kill switch, a panel-header indicator, and a code-less "Agent fetched" HUD.
+- Agent access settings stored in a `ThisDeviceOnly` Data Protection Keychain item in the app's access group.
+- Agent access hardening: the kill switch answers waiting requests at once, a request must arrive within 5 s in total, wrong protocol versions are logged, an overrun wait (sleep) never serves an expired code, used windows survive app restarts and Shortcuts copies, codes are withheld when the log cannot be written, and the MCP server splits stdin on LF only and accepts JSON-RPC batches.
+
+### Changed
+- Right-click on the menu bar icon opens a menu (Open GlassOTP, Allow Agent Access, Show Agent Access Log, Quit) instead of the panel.
+- Bumped bundle versions (`1.3.0`, build `4`).
+
+### Fixed
+- Fixed a macOS crash ("more Update Constraints in Window passes than there are views in the window") when the copy or "Agent fetched" HUD appeared for some account titles, such as "Agent fetched JumpCloud User". The HUD's SwiftUI view kept shrinking its window to fit, its one-line title truncated further each time, and AppKit aborted. The HUD now sizes its window once and the SwiftUI view no longer resizes it; the menu bar panel also no longer takes size limits from its SwiftUI view.
+
 ## [1.2.0] - 2026-11-25
 
 ### Added

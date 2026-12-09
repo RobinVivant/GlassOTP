@@ -112,6 +112,13 @@ final class QuickAccessPanelController: NSObject, NSWindowDelegate {
             }
         )
         let hostingView = NSHostingView(rootView: rootView)
+        // Fixed-size panel. Empty sizingOptions keep the hosting view from
+        // setting the panel's min/max size from its SwiftUI content. As the
+        // content view it still resizes the panel to that content after each
+        // layout, which is harmless here: MenuBarPopoverView has a fixed frame
+        // equal to panelSize. CopyHUDController.present, whose content can
+        // shrink, uses a plain container view instead.
+        hostingView.sizingOptions = []
         hostingView.frame = NSRect(origin: .zero, size: panelSize)
         created.contentView = hostingView
         self.panel = created
