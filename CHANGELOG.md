@@ -2,6 +2,11 @@
 
 All notable changes to GlassOTP are documented in this file.
 
+## [Unreleased]
+
+### Added
+- `Linux/`: agent access for a Linux machine, with the same `get_otp` and `list_otp_accounts` tools and `glassotp-mcp` command line. A systemd service under its own user holds only the enrolled accounts, encrypted to the machine's TPM.
+
 ## [1.3.0] - 2026-12-08
 
 ### Added

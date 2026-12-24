@@ -1,0 +1,47 @@
+[Unit]
+Description=GlassOTP codes for local agents
+Documentation=https://github.com/RobinVivant/GlassOTP/tree/main/Linux
+# Nothing to serve before the first enrollment.
+ConditionPathExists=/etc/glassotp-agent/accounts.cred
+
+[Service]
+ExecStart=/usr/bin/python3 -I /usr/local/lib/glassotp-agent/glassotp_agent.py serve --uid @UID@
+LoadCredentialEncrypted=accounts:/etc/glassotp-agent/accounts.cred
+DynamicUser=yes
+RuntimeDirectory=glassotp-agent
+StateDirectory=glassotp-agent
+StateDirectoryMode=0700
+UMask=0077
+Restart=on-failure
+RestartSec=5
+
+CapabilityBoundingSet=
+DevicePolicy=closed
+IPAddressDeny=any
+LimitCORE=0
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+MemorySwapMax=0
+NoNewPrivileges=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+PrivateTmp=yes
+ProtectClock=yes
+ProtectControlGroups=yes
+ProtectHome=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectProc=invisible
+ProtectSystem=strict
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+
+[Install]
+WantedBy=multi-user.target
