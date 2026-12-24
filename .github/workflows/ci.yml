@@ -35,3 +35,13 @@ jobs:
             echo "Found untracked team or device identifiers!"
             exit 1
           fi
+
+  linux-agent-tests:
+    name: Linux Agent Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run tests
+        run: python3 -m unittest discover -s Linux
